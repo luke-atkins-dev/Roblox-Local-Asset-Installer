@@ -15,7 +15,7 @@ class OSAccess(ABC):
 class Windows(OSAccess):
     EXECUTABLE_NAME = "RobloxStudioBeta.exe"
     def get_version_path() -> Path:
-        return Path(f"C:\Users\{getlogin()}\AppData\Local\Roblox\Versions")
+        return Path(f"C:\\Users\\{getlogin()}\\AppData\\Local\\Roblox\\Versions")
     def is_studio_folder(folder: Path) -> bool:
         return (folder / Windows.EXECUTABLE_NAME).is_file()
 

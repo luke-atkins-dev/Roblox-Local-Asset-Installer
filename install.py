@@ -1,14 +1,17 @@
 
-from os import walk
+# from os import walk
 # from platform import system as get_platform_name
 # from msvcrt import getch
 from sys import stdout
-# from shutil import copy
+from shutil import copy
 from os.path import getmtime
 from pathlib import Path
 from exceptions import RobloxNotInstalledError
 
 from os_access import get_os_access, OSAccess
+from util import walk
+
+CONTENT_FOLDER_NAME = "content"
 
 # def get_versions_path() -> Path:
 #     os_type = get_platform_name()
@@ -29,7 +32,7 @@ def get_current_studio_folder(os_access: OSAccess) -> Path:
         raise RobloxNotInstalledError("Could not find the versions folder!")
 
     folders = [(versions / x) for x in versions.iterdir()]
-    times = [(x, getmtime(x)) for x in folders if x.is_dir() and OSAccess.is_studio_folder(x)]
+    times = [(x, getmtime(x)) for x in folders if x.is_dir() and os_access.is_studio_folder(x)]
 
     if len(times) < 1:
         raise RobloxNotInstalledError("Studio is not installed")
@@ -44,47 +47,59 @@ def get_current_studio_folder(os_access: OSAccess) -> Path:
 def should_ignore_file(name):
     return '.py' in name
 
-def get_content_folder() -> Path:
+def get_content_folder(os_access: OSAccess) -> Path:
+    folder = get_current_studio_folder(os_access) / CONTENT_FOLDER_NAME
+    if folder:
+        return folder
+    else:
+        raise RobloxNotInstalledError("Could not find the content folder")
 
-    pass
-
-def install_assets(assets: Path, content_folder: Path):
+def install_assets(assets: Path, output_folder: Path):
     ultra_root = None
-    for root, _, files in walk(assets):
+    for root, dirs, files in walk(assets):
         if not ultra_root:
             ultra_root = root
-        relative_dir = root.split(ultra_root)[1].split('\\')
-
-        mirror_folder = Path(content_folder / relative_dir)
+        print(root, dirs, files)
         
-        if not isdir(mirror_folder):
-            mkdir(mirror_folder)
-            print(f'Created dir {join(*relative_dir)}')
+        # part_count = len(ultra_root.parts)
+        relative_dir = Path().joinpath(*dirs)
+        # print(f'{relative_dir=}')
+        
+        mirror_folder = Path(output_folder / relative_dir)
+        
+        if not mirror_folder.is_dir():
+            mirror_folder.mkdir(parents=True)
+            print(f'Created dir {str(relative_dir)}')
         
         for file in files:
-            if should_ignore_file(file):
+            if should_ignore_file(str(file)):
                 continue
 
-            file_mirror_path = join(mirror_folder, file)
+            file_mirror_path = mirror_folder / file
 
-            src = join(root, file)
+            src = root / file
 
-            if not isfile(file_mirror_path):
-                print(f'created file {join(*relative_dir, file)}')
+            relative_file_name = (relative_dir / file).stem
+
+            if file_mirror_path.is_file():
+                print(f'created file {relative_file_name}')
             else:
-                print(f'overwrote file {join(*relative_dir, file)}')
+                print(f'overwrote file {relative_file_name}')
             
             copy(src, file_mirror_path)
 
+PROJECT_DIR = Path(__file__).parent
+ASSET_LOCATION = PROJECT_DIR / "assets"
+
 def main():
     print("Installing assets...")
-    version = get_current_studio_version()
-    content_folder = join(version, 'content')
+    os_access = get_os_access()
+    content_folder = get_content_folder(os_access)
     print(f'{content_folder=}')
     install_assets(ASSET_LOCATION, content_folder)
     print("Success")
-    stdout.write("\nPress any key to continue...")
-    getch()
+    stdout.write("\nPress enter to continue...")
+    input()
 
 if __name__ == "__main__":
     main()

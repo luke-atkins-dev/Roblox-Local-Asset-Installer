@@ -1,9 +1,26 @@
 
-from os import getlogin, listdir, walk, mkdir
+from os import getlogin, listdir, walk
+from platform import system as get_platform_name
 from msvcrt import getch
 from sys import stdout
 from shutil import copy
-from os.path import isdir, isfile, getmtime, join, realpath, dirname
+from os.path import getmtime
+from pathlib import Path
+
+VERSION_PATHS = {
+    "Windows": Path("C:\Users\{0}\AppData\Local\Roblox\Versions"),
+    "Linux": None,
+    "Darwin": None
+}
+
+class UnimplementedOSError(Exception):
+    def __init__(self, os_type: str) -> None:
+        super(f"{os_type} is not a supported os. Please add a version path").__init__()
+        self.os_type = os_type
+
+def get_versions_path() -> Path:
+    os_type = get_platform_name()
+    return VERSION_PATHS.get(os_type)
 
 def get_versions_folder():
     versions_folder = r'C:\Users\{0}\AppData\Local\Roblox\Versions'.format(getlogin())

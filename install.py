@@ -5,7 +5,6 @@ from os.path import getmtime
 from pathlib import Path
 from exceptions import RobloxNotInstalledError, InvalidSetupError
 from os_access import get_os_access, OSAccess
-from util import walk
 
 CONTENT_FOLDER_NAME = "content"
 PROJECT_DIR = Path(__file__).parent
@@ -21,7 +20,7 @@ def load_ignore_list() -> list[str]:
 
     with IGNORE_LIST.open(mode='r') as file:
         for line in file:
-            ignore.append(line)
+            ignore.append(line.rstrip())
 
     return ignore
 
@@ -84,7 +83,7 @@ def main():
     os_access = get_os_access()
     content_folder = get_content_folder(os_access)
     print(f'{content_folder=}')
-    recurse_dir(ASSET_LOCATION, content_folder)
+    recurse_dir(ASSET_LOCATION, content_folder, ignore=load_ignore_list())
     print("Success")
     stdout.write("\nPress enter to continue...")
     input()

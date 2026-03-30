@@ -54,39 +54,24 @@ def get_content_folder(os_access: OSAccess) -> Path:
     else:
         raise RobloxNotInstalledError("Could not find the content folder")
 
-def install_assets(assets: Path, output_folder: Path):
-    ultra_root = None
-    for root, dirs, files in walk(assets):
-        if not ultra_root:
-            ultra_root = root
-        print(root, dirs, files)
-        
-        # part_count = len(ultra_root.parts)
-        relative_dir = Path().joinpath(*dirs)
-        # print(f'{relative_dir=}')
-        
-        mirror_folder = Path(output_folder / relative_dir)
-        
-        if not mirror_folder.is_dir():
-            mirror_folder.mkdir(parents=True)
-            print(f'Created dir {str(relative_dir)}')
-        
-        for file in files:
-            if should_ignore_file(str(file)):
-                continue
-
-            file_mirror_path = mirror_folder / file
-
-            src = root / file
-
-            relative_file_name = (relative_dir / file).stem
-
-            if file_mirror_path.is_file():
-                print(f'created file {relative_file_name}')
-            else:
-                print(f'overwrote file {relative_file_name}')
+def recurse_dir(input: Path, output: Path, relative: Path=Path()):
+    for path in (input / relative).iterdir():
+        relative_path = (relative / path.name)
+        if path.is_dir():
+            dir = (output / relative_path)
             
-            copy(src, file_mirror_path)
+            if not dir.is_dir():
+                print(f'Created dir {str(relative_path)}')
+                dir.mkdir(parents=False)
+
+            recurse_dir(input, output, relative_path)
+        elif path.is_file():
+            file = (output / relative_path)
+            if file.is_file():
+                print(f'Overwrotefile {str(relative_path)}')
+            else:
+                print(f'Created file {str(relative_path)}')
+            copy(path, file)
 
 PROJECT_DIR = Path(__file__).parent
 ASSET_LOCATION = PROJECT_DIR / "assets"
@@ -96,7 +81,7 @@ def main():
     os_access = get_os_access()
     content_folder = get_content_folder(os_access)
     print(f'{content_folder=}')
-    install_assets(ASSET_LOCATION, content_folder)
+    recurse_dir(ASSET_LOCATION, content_folder)
     print("Success")
     stdout.write("\nPress enter to continue...")
     input()

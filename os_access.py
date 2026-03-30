@@ -12,6 +12,7 @@ class OSAccess(ABC):
     @abstractmethod
     def is_studio_folder(folder: Path) -> bool:
         pass
+
 class Windows(OSAccess):
     EXECUTABLE_NAME = "RobloxStudioBeta.exe"
     def get_version_path() -> Path:

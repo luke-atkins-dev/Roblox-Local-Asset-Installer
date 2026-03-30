@@ -14,8 +14,7 @@
 
 ## 📃 About
 
-This tool is for Roblox developers who want to develop their game using local assets in order to verify the quality before upload.
-The main reason for this tool is that once an asset is uploaded, you cannot delete it.
+This tool is for Roblox developers who want to develop their game using local assets in order to verify the quality before upload. With every Roblox update all local files are deleted. This tool will automatically find the latest version and install the assets.
 
 ## Usage
 

@@ -1,29 +1,29 @@
 
-# from os import walk
-# from platform import system as get_platform_name
-# from msvcrt import getch
 from sys import stdout
 from shutil import copy
 from os.path import getmtime
 from pathlib import Path
-from exceptions import RobloxNotInstalledError
-
+from exceptions import RobloxNotInstalledError, InvalidSetupError
 from os_access import get_os_access, OSAccess
 from util import walk
 
 CONTENT_FOLDER_NAME = "content"
+PROJECT_DIR = Path(__file__).parent
+ASSET_LOCATION = PROJECT_DIR / "assets"
+IGNORE_LIST = PROJECT_DIR / "ignore.bokerfile"
 
-# def get_versions_path() -> Path:
-#     os_type = get_platform_name()
-#     path = VERSION_PATHS.get(os_type)
-#     if path:
-#         return path
-#     else:
-#         raise UnimplementedOSError(os_type)
+def load_ignore_list() -> list[str]:
+    ignore = []
 
-# def is_folder_studio(full_path) -> bool:
-#     full_path / "RobloxStudioBeta.exe"
-#     return isfile(join(full_path, "RobloxStudioBeta.exe"))
+    if not IGNORE_LIST.is_file():
+        print("No ignore list found, running without ignore list")
+        return ignore
+
+    with IGNORE_LIST.open(mode='r') as file:
+        for line in file:
+            ignore.append(line)
+
+    return ignore
 
 def get_current_studio_folder(os_access: OSAccess) -> Path:
     versions = os_access.get_version_path()
@@ -44,9 +44,6 @@ def get_current_studio_folder(os_access: OSAccess) -> Path:
     else:
         raise RobloxNotInstalledError("Failed to find studio version")
 
-def should_ignore_file(name):
-    return '.py' in name
-
 def get_content_folder(os_access: OSAccess) -> Path:
     folder = get_current_studio_folder(os_access) / CONTENT_FOLDER_NAME
     if folder:
@@ -54,7 +51,7 @@ def get_content_folder(os_access: OSAccess) -> Path:
     else:
         raise RobloxNotInstalledError("Could not find the content folder")
 
-def recurse_dir(input: Path, output: Path, relative: Path=Path()):
+def recurse_dir(input: Path, output: Path, relative: Path=Path(), ignore: list[str]=[]):
     for path in (input / relative).iterdir():
         relative_path = (relative / path.name)
         if path.is_dir():
@@ -64,19 +61,25 @@ def recurse_dir(input: Path, output: Path, relative: Path=Path()):
                 print(f'Created dir {str(relative_path)}')
                 dir.mkdir(parents=False)
 
-            recurse_dir(input, output, relative_path)
+            recurse_dir(input, output, relative_path, ignore)
         elif path.is_file():
             file = (output / relative_path)
+
+            if (file.suffix in ignore):
+                print(f"Skipping {relative_path}")
+                continue
+
             if file.is_file():
-                print(f'Overwrotefile {str(relative_path)}')
+                print(f'Overwrote file {str(relative_path)}')
             else:
                 print(f'Created file {str(relative_path)}')
+            
             copy(path, file)
 
-PROJECT_DIR = Path(__file__).parent
-ASSET_LOCATION = PROJECT_DIR / "assets"
-
 def main():
+    if not ASSET_LOCATION.is_dir():
+        raise InvalidSetupError("Assets folder is missing. Please create a folder called 'assets' within the project directory")
+    
     print("Installing assets...")
     os_access = get_os_access()
     content_folder = get_content_folder(os_access)

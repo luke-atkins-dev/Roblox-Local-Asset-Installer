@@ -5,3 +5,6 @@ class UnimplementedOSError(Exception):
 
 class RobloxNotInstalledError(Exception):
     pass
+
+class InvalidSetupError(Exception):
+    pass
